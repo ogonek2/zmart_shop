@@ -52,55 +52,55 @@
   .btn-primary {
     @apply inline-flex items-center justify-center gap-2 bg-brand-yellow hover:bg-brand-yellow-hover text-brand-navy font-bold py-3 px-6 rounded-brand transition-all duration-200 shadow-soft;
   }
-
+  
   .btn-secondary {
     @apply inline-flex items-center justify-center gap-2 bg-brand-navy hover:bg-brand-navy-deep text-white font-semibold py-3 px-6 rounded-brand transition-all duration-200;
   }
-
+  
   .btn-outline {
     @apply inline-flex items-center justify-center gap-2 border-2 border-brand-navy text-brand-navy hover:bg-brand-navy hover:text-white font-semibold py-3 px-6 rounded-brand transition-all duration-200;
   }
-
+  
   .card {
     @apply bg-white rounded-xl border border-brand-line shadow-soft overflow-hidden;
   }
-
+  
   .card-hover {
     @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-brand;
   }
-
+  
   .input-field {
     @apply w-full px-4 py-3 border border-brand-line rounded-brand focus:ring-2 focus:ring-brand-yellow focus:border-brand-navy transition-all duration-200;
   }
-
+  
   .badge {
     @apply inline-flex items-center px-2.5 py-1 rounded text-xs font-bold;
   }
-
+  
   .badge-primary {
     @apply bg-brand-yellow-soft text-brand-navy;
   }
-
+  
   .badge-secondary {
     @apply bg-gray-100 text-brand-navy;
   }
-
+  
   .badge-success {
     @apply bg-green-100 text-green-800;
   }
-
+  
   .badge-warning {
     @apply bg-brand-yellow-soft text-brand-navy;
   }
-
+  
   .badge-danger {
     @apply bg-red-100 text-red-700;
   }
-
+  
   .gradient-bg {
     @apply bg-brand-soft;
   }
-
+  
   .text-gradient {
     @apply text-brand-navy;
   }
