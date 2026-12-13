@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\ProductResource\Pages;
 
 use App\Filament\Resources\ProductResource;
+use Filament\Notifications\Notification;
 use Filament\Pages\Actions;
 use Filament\Resources\Pages\EditRecord;
 use App\Models\Category;
@@ -52,22 +53,23 @@ class EditProduct extends EditRecord
     
     protected function mutateFormDataBeforeSave(array $data): array
     {
-        // Обрабатываем основное изображение только если оно было изменено
         if (!empty($data['image_path'])) {
-            // Проверяем, не является ли это уже CDN URL
-            if (!str_contains($data['image_path'], env('BUNNY_CDN_URL'))) {
-                // Это новое изображение, загружаем на CDN
-                $data['image_path'] = $this->uploadImageToCDN($data['image_path'], 'products');
+            $cdnBase = rtrim((string) env('BUNNY_CDN_URL'), '/');
+            if (!$cdnBase || !str_contains($data['image_path'], $cdnBase)) {
+                $usedLocal = false;
+                $data['image_path'] = storeProductImagePath($data['image_path'], $usedLocal);
+                if ($usedLocal) {
+                    Notification::make()
+                        ->warning()
+                        ->title('CDN недоступен')
+                        ->body('Главное фото сохранено локально. Повторите позже или проверьте BUNNY_* в .env.')
+                        ->send();
+                }
             }
-            // Если это CDN URL, оставляем как есть
         } else {
-            // Если поле пустое, сохраняем старое значение
             $data['image_path'] = $this->record->image_path;
         }
-        
-        // Галерея изображений теперь управляется отдельно через ManageGallery
-        // Не обрабатываем gallery_images, так как их нет в форме
-        
+
         return $data;
     }
     
@@ -79,46 +81,8 @@ class EditProduct extends EditRecord
     
     protected function uploadImageToCDN($imagePath, $directory = 'products')
     {
-        if (empty($imagePath)) {
-            return $imagePath;
-        }
-        
-        // Проверяем, не загружено ли уже на CDN
-        if (str_contains($imagePath, env('BUNNY_CDN_URL'))) {
-            return $imagePath;
-        }
-        
-        $localPath = storage_path('app/public/' . $imagePath);
-        
-        \Log::info('Trying to upload image to CDN', [
-            'imagePath' => $imagePath,
-            'localPath' => $localPath,
-            'exists' => file_exists($localPath)
-        ]);
-        
-        if (file_exists($localPath)) {
-            try {
-                // Используем глобальный хелпер uploadToBunnyCDN
-                $cdnUrl = uploadToBunnyCDN($localPath, $imagePath);
-                \Log::info('Image uploaded to CDN successfully', ['cdnUrl' => $cdnUrl]);
-                
-                // Удаляем локальный файл после успешной загрузки на CDN
-                unlink($localPath);
-                \Log::info('Local file deleted after CDN upload', ['localPath' => $localPath]);
-                
-                return $cdnUrl;
-            } catch (\Exception $e) {
-                \Log::error('Failed to upload image to CDN: ' . $e->getMessage(), [
-                    'localPath' => $localPath,
-                    'imagePath' => $imagePath
-                ]);
-                // Возвращаем оригинальный путь если загрузка не удалась
-                return $imagePath;
-            }
-        }
-        
-        \Log::warning('Image file not found', ['localPath' => $localPath]);
-        return $imagePath;
+        $usedLocal = false;
+        return storeProductImagePath($imagePath, $usedLocal);
     }
     
     protected function saveGalleryImages()

@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Services\ProductFeedService;
+use App\Support\PriceConverter;
 
 class Product extends Model
 {
@@ -106,6 +107,40 @@ class Product extends Model
     {
         $template = $this->getActiveTemplate();
         return $template?->additional_fields ?? [];
+    }
+
+    /** Retail price in UAH for storefront (DB stores USD). */
+    public function priceUah(): float
+    {
+        return PriceConverter::toUah($this->price);
+    }
+
+    /** Wholesale price in UAH for storefront. */
+    public function wholesalePriceUah(): float
+    {
+        return PriceConverter::toUah($this->wholesale_price);
+    }
+
+    /** Array shape expected by Vue catalog/cart widgets (prices already in UAH). */
+    public function toStorefrontArray(): array
+    {
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'price' => $this->priceUah(),
+            'discount' => $this->discount,
+            'image_path' => $this->image_path,
+            'url' => $this->url,
+            'articule' => $this->articule,
+            'availability' => $this->availability,
+            'is_wholesale' => (bool) $this->is_wholesale,
+            'wholesale_price' => $this->wholesalePriceUah(),
+            'wholesale_min_quantity' => $this->wholesale_min_quantity,
+            'brand' => $this->brand,
+            'packages' => $this->relationLoaded('packages')
+                ? $this->packages->map(fn ($p) => ['value' => $p->value])->values()->all()
+                : [],
+        ];
     }
 
     // Получить путь к изображению (с поддержкой CDN)

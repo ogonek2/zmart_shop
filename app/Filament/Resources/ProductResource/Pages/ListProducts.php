@@ -2,10 +2,12 @@
 
 namespace App\Filament\Resources\ProductResource\Pages;
 
+use App\Exports\ProductsExport;
 use App\Filament\Resources\ProductResource;
 use App\Imports\ProductsImport;
 use Filament\Pages\Actions;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\Placeholder;
@@ -174,6 +176,47 @@ class ListProducts extends ListRecords
                     }
                 }),
             
+            Actions\Action::make('export_products')
+                ->label('Експорт Excel')
+                ->color('primary')
+                ->icon('heroicon-o-document-download')
+                ->form([
+                    CheckboxList::make('columns')
+                        ->label('Колонки для експорту')
+                        ->options(ProductsExport::availableColumns())
+                        ->default([
+                            'id',
+                            'name',
+                            'articule',
+                            'price',
+                            'discount',
+                            'wholesale_price',
+                            'availability',
+                            'categories',
+                            'url',
+                        ])
+                        ->columns(2)
+                        ->required(),
+                ])
+                ->action(function (array $data) {
+                    $columns = array_values($data['columns'] ?? []);
+                    if (empty($columns)) {
+                        Notification::make()
+                            ->danger()
+                            ->title('Оберіть хоча б одну колонку')
+                            ->send();
+
+                        return null;
+                    }
+
+                    $filename = 'products_export_' . date('Y-m-d_His') . '.xlsx';
+
+                    return Excel::download(
+                        new ProductsExport($columns, $this->getFilteredTableQuery()),
+                        $filename
+                    );
+                }),
+
             Actions\Action::make('export_template')
                 ->label('Скачать шаблон Excel')
                 ->color('secondary')

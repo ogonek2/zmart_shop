@@ -1,7 +1,9 @@
 @php
+    $baseUah = $product->priceUah();
     $unitPrice = $product->discount > 0
-        ? (float) $product->price * (1 - (float) $product->discount / 100)
-        : (float) $product->price;
+        ? $baseUah * (1 - (float) $product->discount / 100)
+        : $baseUah;
+    $wholesaleUah = $product->wholesalePriceUah();
 
     $inStock = in_array($product->availability, ['in_stock', 1, '1', true], true)
         || $product->availability === null
@@ -48,11 +50,11 @@
             <span>/ шт</span>
         </div>
 
-        @if ($product->is_wholesale && $product->wholesale_price)
+        @if ($product->is_wholesale && $wholesaleUah > 0)
             <div class="pcard__opt">
                 <i class="fas fa-box"></i>
                 <div>
-                    <b>{{ number_format((float) $product->wholesale_price, 0, ',', ' ') }} грн</b>
+                    <b>{{ number_format($wholesaleUah, 0, ',', ' ') }} грн</b>
                     <small>опт від {{ (int) ($product->wholesale_min_quantity ?: 1) }} шт</small>
                 </div>
             </div>
@@ -79,7 +81,7 @@
             data-articule="{{ $product->articule ?: 'Не вказано' }}"
             data-availability="{{ $product->availability ?: 'in_stock' }}"
             data-wholesale="{{ $product->is_wholesale ? '1' : '0' }}"
-            data-wholesale-price="{{ $product->wholesale_price ?: 0 }}"
+            data-wholesale-price="{{ $wholesaleUah }}"
             data-wholesale-min="{{ $product->wholesale_min_quantity ?: 0 }}"
         >
             <i class="fas fa-shopping-cart"></i>

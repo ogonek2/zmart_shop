@@ -25,24 +25,9 @@
 
     $facetsPayload = collect($facets ?? [])->values();
 
-    $productsPayload = collect($products->items())->map(function ($product) {
-        return [
-            'id' => $product->id,
-            'name' => $product->name,
-            'price' => $product->price,
-            'discount' => $product->discount,
-            'image_path' => $product->image_path,
-            'url' => $product->url,
-            'articule' => $product->articule,
-            'availability' => $product->availability,
-            'is_wholesale' => (bool) $product->is_wholesale,
-            'wholesale_price' => $product->wholesale_price,
-            'wholesale_min_quantity' => $product->wholesale_min_quantity,
-            'packages' => $product->relationLoaded('packages')
-                ? $product->packages->map(fn ($p) => ['value' => $p->value])->values()
-                : [],
-        ];
-    })->values();
+    $productsPayload = collect($products->items())
+        ->map(fn ($product) => $product->toStorefrontArray())
+        ->values();
 
     $paginationPayload = [
         'current_page' => $products->currentPage(),
@@ -87,7 +72,7 @@
 
 @section('seo')
     <title>{{ $pageTitle ?? 'Каталог товарів' }} - ZMART</title>
-    <meta name="description" content="{{ $pageDescription ?? 'Широкий вибір якісної техніки та господарських товарів. Швидка доставка по Україні.' }}">
+    <meta name="description" content="{{ $pageDescription ?? 'Широкий вибір товарів для дому, техніки, інструментів та господарських потреб. Доставка по Україні.' }}">
 @endsection
 
 @section('styles')

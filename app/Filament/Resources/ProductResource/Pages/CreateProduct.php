@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\ProductResource\Pages;
 
 use App\Filament\Resources\ProductResource;
+use Filament\Notifications\Notification;
 use Filament\Pages\Actions;
 use Filament\Resources\Pages\CreateRecord;
 use App\Models\Category;
@@ -30,9 +31,16 @@ class CreateProduct extends CreateRecord
             }
         }
         
-        // Обрабатываем основное изображение
         if (!empty($data['image_path'])) {
-            $data['image_path'] = $this->uploadImageToCDN($data['image_path'], 'products');
+            $usedLocal = false;
+            $data['image_path'] = storeProductImagePath($data['image_path'], $usedLocal);
+            if ($usedLocal) {
+                Notification::make()
+                    ->warning()
+                    ->title('CDN недоступен')
+                    ->body('Главное фото сохранено локально. Повторите позже или проверьте BUNNY_* в .env.')
+                    ->send();
+            }
         }
         
         // Сохраняем галерею изображений во временную переменную
@@ -52,46 +60,8 @@ class CreateProduct extends CreateRecord
     
     protected function uploadImageToCDN($imagePath, $directory = 'products')
     {
-        if (empty($imagePath)) {
-            return $imagePath;
-        }
-        
-        // Проверяем, не загружено ли уже на CDN
-        if (str_contains($imagePath, env('BUNNY_CDN_URL'))) {
-            return $imagePath;
-        }
-        
-        $localPath = storage_path('app/public/' . $imagePath);
-        
-        \Log::info('Trying to upload image to CDN', [
-            'imagePath' => $imagePath,
-            'localPath' => $localPath,
-            'exists' => file_exists($localPath)
-        ]);
-        
-        if (file_exists($localPath)) {
-            try {
-                // Используем глобальный хелпер uploadToBunnyCDN
-                $cdnUrl = uploadToBunnyCDN($localPath, $imagePath);
-                \Log::info('Image uploaded to CDN successfully', ['cdnUrl' => $cdnUrl]);
-                
-                // Удаляем локальный файл после успешной загрузки на CDN
-                unlink($localPath);
-                \Log::info('Local file deleted after CDN upload', ['localPath' => $localPath]);
-                
-                return $cdnUrl;
-            } catch (\Exception $e) {
-                \Log::error('Failed to upload image to CDN: ' . $e->getMessage(), [
-                    'localPath' => $localPath,
-                    'imagePath' => $imagePath
-                ]);
-                // Возвращаем оригинальный путь если загрузка не удалась
-                return $imagePath;
-            }
-        }
-        
-        \Log::warning('Image file not found', ['localPath' => $localPath]);
-        return $imagePath;
+        $usedLocal = false;
+        return storeProductImagePath($imagePath, $usedLocal);
     }
     
     protected function saveGalleryImages()

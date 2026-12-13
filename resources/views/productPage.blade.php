@@ -13,9 +13,10 @@
     }
     $gallery = $gallery->values();
 
-    $basePrice = (float) $product->price;
+    $basePrice = $product->priceUah();
     $discount = (float) ($product->discount ?? 0);
     $finalPrice = $discount > 0 ? $basePrice - ($basePrice * $discount / 100) : $basePrice;
+    $wholesalePriceUah = $product->wholesalePriceUah();
     $inStock = in_array($product->availability, ['in_stock', 1, '1', true, null, ''], true)
         || $product->availability === 'in_stock';
 
@@ -188,7 +189,7 @@
                     <div class="ppage__wholesale">
                         <i class="fas fa-boxes"></i>
                         <div>
-                            <b>Оптова ціна: {{ number_format((float) $product->wholesale_price, 0, '.', ' ') }} грн</b>
+                            <b>Оптова ціна: {{ number_format($wholesalePriceUah, 0, '.', ' ') }} грн</b>
                             <span>від {{ $product->wholesale_min_quantity ?: 1 }} шт</span>
                         </div>
                     </div>
@@ -372,7 +373,7 @@ window.__PPAGE__ = {
         articule: @json((string) ($product->articule ?: 'Не вказано')),
         availability: @json((string) ($product->availability ?? 'in_stock')),
         wholesale: {{ $product->is_wholesale ? 'true' : 'false' }},
-        wholesalePrice: {{ json_encode((float) ($product->wholesale_price ?: 0)) }},
+        wholesalePrice: {{ json_encode((float) $wholesalePriceUah) }},
         wholesaleMin: {{ (int) ($product->wholesale_min_quantity ?: 0) }},
     },
 };

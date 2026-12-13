@@ -109,11 +109,11 @@ class CatalogController extends Controller
             });
 
         if ($request->filled('price_min')) {
-            $query->whereRaw('CAST(price AS DECIMAL(10,2)) >= ?', [(float) $request->price_min]);
+            $query->whereRaw('CAST(price AS DECIMAL(10,2)) >= ?', [\App\Support\PriceConverter::toUsd($request->price_min)]);
         }
 
         if ($request->filled('price_max')) {
-            $query->whereRaw('CAST(price AS DECIMAL(10,2)) <= ?', [(float) $request->price_max]);
+            $query->whereRaw('CAST(price AS DECIMAL(10,2)) <= ?', [\App\Support\PriceConverter::toUsd($request->price_max)]);
         }
 
         if ($request->has('availability')) {
@@ -171,22 +171,7 @@ class CatalogController extends Controller
         }
 
         $mapProduct = function ($product) {
-            return [
-                'id' => $product->id,
-                'name' => $product->name,
-                'price' => $product->price,
-                'discount' => $product->discount,
-                'image_path' => $product->image_path,
-                'url' => $product->url,
-                'articule' => $product->articule,
-                'availability' => $product->availability,
-                'is_wholesale' => (bool) $product->is_wholesale,
-                'wholesale_price' => $product->wholesale_price,
-                'wholesale_min_quantity' => $product->wholesale_min_quantity,
-                'packages' => $product->relationLoaded('packages')
-                    ? $product->packages->map(fn ($p) => ['value' => $p->value])->values()
-                    : [],
-            ];
+            return $product->toStorefrontArray();
         };
 
         if ($request->boolean('preview')) {
@@ -194,16 +179,7 @@ class CatalogController extends Controller
 
             return response()->json([
                 'success' => true,
-                'products' => $previewProducts->map(function ($product) {
-                    return [
-                        'id' => $product->id,
-                        'name' => $product->name,
-                        'price' => $product->price,
-                        'discount' => $product->discount,
-                        'image_path' => $product->image_path,
-                        'url' => $product->url,
-                    ];
-                })->values(),
+                'products' => $previewProducts->map(fn ($product) => $product->toStorefrontArray())->values(),
             ]);
         }
 
@@ -277,23 +253,16 @@ class CatalogController extends Controller
                 ->sortBy(fn ($product) => array_search($product->id, $ids, true))
                 ->values()
                 ->map(function (Product $product) {
-                    return [
-                        'id' => $product->id,
-                        'name' => $product->name,
-                        'price' => $product->price,
-                        'image_path' => $product->image_path,
-                        'discount' => $product->discount,
-                        'url' => $product->url,
-                        'articule' => $product->articule,
-                        'availability' => $product->availability,
-                        'categories' => $product->categories->map(fn ($cat) => [
-                            'id' => (int) $cat->id,
-                            'name' => $cat->name,
-                            'url' => $cat->url,
-                            'parent_id' => $cat->parent_id ? (int) $cat->parent_id : null,
-                        ])->values()->all(),
-                        'category_ids' => $product->categories->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
-                    ];
+                    $row = $product->toStorefrontArray();
+                    $row['categories'] = $product->categories->map(fn ($cat) => [
+                        'id' => (int) $cat->id,
+                        'name' => $cat->name,
+                        'url' => $cat->url,
+                        'parent_id' => $cat->parent_id ? (int) $cat->parent_id : null,
+                    ])->values()->all();
+                    $row['category_ids'] = $product->categories->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+
+                    return $row;
                 });
 
             return response()->json($products);
@@ -334,7 +303,9 @@ class CatalogController extends Controller
             '%' . $cleanQuery . '%',
         ])
         ->limit(10)
-        ->get();
+        ->get()
+        ->map(fn (Product $product) => $product->toStorefrontArray())
+        ->values();
 
         return response()->json($products);
     }

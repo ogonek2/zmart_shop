@@ -39,49 +39,41 @@ class ManageGallery extends Page
                         ->multiple()
                         ->directory('products/gallery')
                         ->disk('public')
-                        ->preserveFilenames()
                         ->maxFiles(10)
-                        ->helperText('Загрузите до 10 изображений одновременно'),
+                        ->maxSize(4096)
+                        ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                        ->helperText('До 10 фото, JPG/PNG/WebP, максимум 4 МБ каждое'),
                 ])
                 ->action(function (array $data) {
                     if (!empty($data['images'])) {
+                        $localCount = 0;
                         foreach ($data['images'] as $imagePath) {
-                            // Загружаем на CDN
-                            $localPath = storage_path('app/public/' . $imagePath);
-                            
-                            if (file_exists($localPath)) {
-                                try {
-                                    // Используем глобальный хелпер uploadToBunnyCDN
-                                    $cdnUrl = uploadToBunnyCDN($localPath, $imagePath);
-                                    
-                                    // Удаляем локальный файл после успешной загрузки на CDN
-                                    unlink($localPath);
-                                    
-                                    productImage::create([
-                                        'product_id' => $this->record->id,
-                                        'src' => $cdnUrl,
-                                    ]);
-                                    
-                                    \Log::info('Gallery image uploaded to CDN', ['cdnUrl' => $cdnUrl]);
-                                } catch (\Exception $e) {
-                                    \Log::error('Failed to upload gallery image to CDN: ' . $e->getMessage());
-                                    
-                                    // Если загрузка на CDN не удалась, сохраняем локально
-                                    productImage::create([
-                                        'product_id' => $this->record->id,
-                                        'src' => $imagePath,
-                                    ]);
-                                }
+                            $usedLocal = false;
+                            $src = storeProductImagePath($imagePath, $usedLocal);
+                            if ($usedLocal) {
+                                $localCount++;
                             }
+
+                            productImage::create([
+                                'product_id' => $this->record->id,
+                                'src' => $src,
+                            ]);
                         }
-                        
-                        Notification::make()
-                            ->success()
-                            ->title('Изображения загружены')
-                            ->body('Загружено изображений: ' . count($data['images']))
-                            ->send();
-                        
-                        // Перезагружаем страницу
+
+                        if ($localCount > 0) {
+                            Notification::make()
+                                ->warning()
+                                ->title('Часть фото сохранена локально')
+                                ->body("CDN недоступен для {$localCount} файл(ов). Проверьте BUNNY_* в .env.")
+                                ->send();
+                        } else {
+                            Notification::make()
+                                ->success()
+                                ->title('Изображения загружены')
+                                ->body('Загружено изображений: ' . count($data['images']))
+                                ->send();
+                        }
+
                         return redirect()->route('filament.resources.products.manage-gallery', $this->record);
                     }
                 })

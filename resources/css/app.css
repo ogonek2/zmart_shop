@@ -6168,20 +6168,37 @@ html {
     grid-template-columns: 1fr;
   }
 
-  .ppage__gallery {
+  .ppage__gallery,
+  .ppage__gallery.has-thumbs {
     grid-template-columns: 1fr;
     position: static;
   }
 
   .ppage__thumbs {
     flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 8px;
     max-height: none;
+    max-width: 100%;
+    overflow-x: auto;
     order: 2;
+    padding-bottom: 2px;
+  }
+
+  .ppage__thumb {
+    flex: 0 0 auto;
+    width: 76px;
+    height: 76px;
   }
 
   .ppage__stage {
-    min-height: 280px;
+    min-height: 340px;
     order: 1;
+    padding: 12px;
+  }
+
+  .ppage__main-img {
+    max-height: 420px;
   }
 
   .ppage__title {

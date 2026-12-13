@@ -50,11 +50,12 @@ class ProductResource extends Resource
                                     ->maxLength(255),
                                 
                                 Forms\Components\TextInput::make('price')
-                                    ->label('Цена')
+                                    ->label('Цена (USD)')
                                     ->numeric()
                                     ->required()
-                                    ->prefix('₴'),
-                                
+                                    ->prefix('$')
+                                    ->helperText('У базі зберігається в доларах. На сайті показується в ₴ за курсом з «Настройки сайта».'),
+
                                 Forms\Components\Toggle::make('is_wholesale')
                                     ->label('Оптовая продажа')
                                     ->reactive()
@@ -64,11 +65,11 @@ class ProductResource extends Resource
                                             $set('wholesale_min_quantity', null);
                                         }
                                     }),
-                                
+
                                 Forms\Components\TextInput::make('wholesale_price')
-                                    ->label('Оптовая цена')
+                                    ->label('Оптовая цена (USD)')
                                     ->numeric()
-                                    ->prefix('₴')
+                                    ->prefix('$')
                                     ->visible(fn (callable $get) => $get('is_wholesale'))
                                     ->required(fn (callable $get) => $get('is_wholesale')),
                                 
@@ -144,10 +145,10 @@ class ProductResource extends Resource
                             ->imagePreviewHeight('200')
                             ->panelAspectRatio('2:1')
                             ->panelLayout('integrated')
-                            ->helperText('Загрузите главное изображение товара')
+                            ->helperText('JPG/PNG/WebP до 4 МБ. После сохранения уходит на CDN.')
                             ->hiddenOn('edit')
                             ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
-                            ->maxSize(5120) // 5MB
+                            ->maxSize(4096)
                             ->storeFileNamesIn('original_filename'),
                         
                         Forms\Components\Repeater::make('gallery_images')
@@ -313,8 +314,8 @@ class ProductResource extends Resource
                     ->sortable(),
                 
                 Tables\Columns\TextColumn::make('price')
-                    ->label('Цена')
-                    ->money('uah')
+                    ->label('Цена USD')
+                    ->money('usd')
                     ->sortable(),
                 
                 Tables\Columns\IconColumn::make('is_wholesale')
@@ -324,8 +325,8 @@ class ProductResource extends Resource
                     ->getStateUsing(fn ($record) => $record ? $record->is_wholesale : false),
                 
                 Tables\Columns\TextColumn::make('wholesale_price')
-                    ->label('Оптовая цена')
-                    ->money('uah')
+                    ->label('Опт USD')
+                    ->money('usd')
                     ->sortable()
                     ->visible(fn ($record) => $record && $record->is_wholesale),
                 
@@ -498,7 +499,7 @@ class ProductResource extends Resource
     {
         return [
             'Артикул' => $record->articule,
-            'Цена' => $record->price . ' ₴',
+            'Цена' => $record->price . ' $',
         ];
     }
 }

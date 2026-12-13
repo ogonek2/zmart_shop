@@ -91,11 +91,11 @@ class indexController extends Controller
         ])->with('packages');
 
         if ($request->filled('price_min')) {
-            $query->whereRaw('CAST(price AS DECIMAL(10,2)) >= ?', [(float) $request->price_min]);
+            $query->whereRaw('CAST(price AS DECIMAL(10,2)) >= ?', [\App\Support\PriceConverter::toUsd($request->price_min)]);
         }
 
         if ($request->filled('price_max')) {
-            $query->whereRaw('CAST(price AS DECIMAL(10,2)) <= ?', [(float) $request->price_max]);
+            $query->whereRaw('CAST(price AS DECIMAL(10,2)) <= ?', [\App\Support\PriceConverter::toUsd($request->price_max)]);
         }
 
         if ($request->has('availability')) {
@@ -172,31 +172,14 @@ class indexController extends Controller
             'category' => null,
             'endpoint' => route('catalog'),
             'pageTitle' => 'Каталог товарів',
-            'pageSubtitle' => 'Обирайте техніку та господарські товари з фільтрами під ваші задачі',
-            'pageDescription' => 'Широкий вибір якісної техніки та господарських товарів. Швидка доставка по Україні.',
+            'pageSubtitle' => 'Обирайте товари для дому, техніку та інструменти з фільтрами під ваші задачі',
+            'pageDescription' => 'Широкий вибір товарів для дому, техніки, інструментів та господарських потреб. Доставка по Україні.',
         ]);
     }
 
     private function mapCatalogProducts(array $items): array
     {
-        return collect($items)->map(function ($product) {
-            return [
-                'id' => $product->id,
-                'name' => $product->name,
-                'price' => $product->price,
-                'discount' => $product->discount,
-                'image_path' => $product->image_path,
-                'url' => $product->url,
-                'articule' => $product->articule,
-                'availability' => $product->availability,
-                'is_wholesale' => (bool) $product->is_wholesale,
-                'wholesale_price' => $product->wholesale_price,
-                'wholesale_min_quantity' => $product->wholesale_min_quantity,
-                'packages' => $product->relationLoaded('packages')
-                    ? $product->packages->map(fn ($p) => ['value' => $p->value])->values()
-                    : [],
-            ];
-        })->values()->all();
+        return collect($items)->map(fn ($product) => $product->toStorefrontArray())->values()->all();
     }
 
     public function checkout()

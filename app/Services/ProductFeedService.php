@@ -12,7 +12,7 @@ class ProductFeedService
 
     private const DEFAULT_FILENAME = 'product_feed.xml';
 
-    private const CHANNEL_DESCRIPTION = 'Ми створили Zmart, щоб зробити якісну техніку доступною кожному українцю. Наша мета — забезпечити вас сучасними товарами за розумною ціною з максимально зручним сервісом.';
+    private const CHANNEL_DESCRIPTION = 'ZMART — інтернет-магазин товарів для дому, техніки, інструментів та господарських потреб. Доставка по Україні, самовивіз з 7 км в Одесі.';
 
     /**
      * @return array{total: int, exported: int, skipped: int, paths: array<int, string>}
@@ -77,7 +77,7 @@ class ProductFeedService
             return null;
         }
 
-        $price = (float) $product->price;
+        $price = $product->priceUah();
         if ($price <= 0) {
             return null;
         }

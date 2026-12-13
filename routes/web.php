@@ -55,9 +55,14 @@ Route::get('/pro-kompaniiu', function() {
 Route::post('/contact-request', [ContactController::class, 'submit'])->name('contact_request');
 
 Route::get('/api/products', function () {
-    return \App\Models\Product::select('id', 'name', 'articule', 'price', 'discount', 'image_path', 'availability', 'url')
-        ->inRandomOrder()
-        ->paginate(80);
+    $paginator = \App\Models\Product::select(
+        'id', 'name', 'articule', 'price', 'discount', 'image_path', 'availability', 'url',
+        'is_wholesale', 'wholesale_price', 'wholesale_min_quantity'
+    )->inRandomOrder()->paginate(80);
+
+    $paginator->getCollection()->transform(fn ($product) => $product->toStorefrontArray());
+
+    return $paginator;
 });
 Route::post('/order-submit', [OrderController::class, 'submit'])->name('order_submit');
 Route::post('/save-abandoned-cart', [OrderController::class, 'saveAbandoned']);
