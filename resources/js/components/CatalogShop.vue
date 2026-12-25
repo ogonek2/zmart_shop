@@ -534,7 +534,9 @@ export default {
           const next = `${window.location.pathname}${params.toString() ? `?${params}` : ''}`;
           window.history.pushState({ catalog: true }, '', next);
         }
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        this.$nextTick(() => {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
       } catch (error) {
         console.error(error);
       } finally {
