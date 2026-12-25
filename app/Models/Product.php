@@ -129,7 +129,7 @@ class Product extends Model
             'name' => $this->name,
             'price' => $this->priceUah(),
             'discount' => $this->discount,
-            'image_path' => $this->image_path,
+            'image_path' => $this->getImagePath(),
             'url' => $this->url,
             'articule' => $this->articule,
             'availability' => $this->availability,

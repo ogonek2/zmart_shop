@@ -344,7 +344,8 @@ class CatalogController extends Controller
                 '%' . $cleanQuery . '%'   // Совпадение в артикуле
             ])
             ->with('categories')
-            ->paginate(12);
+            ->paginate(12)
+            ->withQueryString();
 
         // Генерируем предложения для поиска
         $suggestions = $this->generateSearchSuggestions($query);
@@ -375,7 +376,8 @@ class CatalogController extends Controller
                     '%' . $alternativeQuery . '%'   // Совпадение в артикуле
                 ])
                 ->with('categories')
-                ->paginate(12);
+                ->paginate(12)
+                ->withQueryString();
             
             $query = $alternativeQuery;
             $usedAlternative = true;
