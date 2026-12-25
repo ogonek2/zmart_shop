@@ -1,5 +1,11 @@
 @extends('layouts.app')
 
+@php
+    $productsPayload = collect($getProducts->items())
+        ->map(fn ($product) => $product->toStorefrontArray())
+        ->values();
+@endphp
+
 @section('seo')
     <title>Результати пошуку: {{ $originalQuery }} - ZMART</title>
     <meta name="description" content="Результати пошуку товарів за запитом {{ $originalQuery }}">
@@ -136,7 +142,7 @@
 
             <!-- Products List -->
             <product-list 
-                :products="{{ json_encode($getProducts->items()) }}"
+                :products="{{ json_encode($productsPayload) }}"
                 :pagination="{{ json_encode([
                     'current_page' => $getProducts->currentPage(),
                     'last_page' => $getProducts->lastPage(),
